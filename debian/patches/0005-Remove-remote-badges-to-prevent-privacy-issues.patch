@@ -1,0 +1,24 @@
+From: Michael Fladischer <fladi@debian.org>
+Date: Sun, 19 Apr 2026 09:48:19 +0000
+Subject: Remove remote badges to prevent privacy issues.
+
+---
+ docs/content/sponsor.md | 5 -----
+ 1 file changed, 5 deletions(-)
+
+diff --git a/docs/content/sponsor.md b/docs/content/sponsor.md
+index 8f849c0..4c7dab4 100644
+--- a/docs/content/sponsor.md
++++ b/docs/content/sponsor.md
+@@ -43,11 +43,6 @@ money bought.
+ 
+ ### Donate
+ 
+-<p>
+-  <a href="https://github.com/sponsors/benoitc"><img src="https://img.shields.io/badge/GitHub_Sponsors-❤-ea4aaa?style=for-the-badge&logo=github" alt="GitHub Sponsors"></a>
+-  <a href="https://checkout.revolut.com/pay/74cf6fe1-358e-4880-b800-3f0936ce94be"><img src="https://img.shields.io/badge/Revolut-Donate-191c20?style=for-the-badge" alt="Revolut"></a>
+-</p>
+-
+ - **[GitHub Sponsors](https://github.com/sponsors/benoitc)**: monthly or one-time
+ - **[Revolut](https://checkout.revolut.com/pay/74cf6fe1-358e-4880-b800-3f0936ce94be)**: direct donations, individuals and companies
+ 

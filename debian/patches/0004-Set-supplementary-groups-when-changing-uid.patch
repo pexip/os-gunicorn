@@ -10,10 +10,10 @@ Signed-off-by: Chris Lamb <lamby@debian.org>
  1 file changed, 16 insertions(+)
 
 diff --git a/gunicorn/util.py b/gunicorn/util.py
-index 923e38f..d55344f 100644
+index 2629872..64ed331 100644
 --- a/gunicorn/util.py
 +++ b/gunicorn/util.py
-@@ -164,6 +164,22 @@ def set_owner_process(uid, gid, initgroups=False):
+@@ -180,6 +180,22 @@ def set_owner_process(uid, gid, initgroups=False):
                  raise
  
      if uid and uid != os.getuid():

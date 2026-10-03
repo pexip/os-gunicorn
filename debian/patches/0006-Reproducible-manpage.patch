@@ -1,0 +1,22 @@
+From: Chris Lamb <lamby@debian.org>
+Date: Wed, 30 Sep 2026 21:02:38 +0000
+Subject: Make the build reproducible
+
+Last-Update: 2026-04-21
+---
+ gunicorn/config.py | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/gunicorn/config.py b/gunicorn/config.py
+index dce6e04..486f219 100644
+--- a/gunicorn/config.py
++++ b/gunicorn/config.py
+@@ -330,6 +330,8 @@ class Setting:
+         args = tuple(self.cli)
+ 
+         help_txt = "%s [%s]" % (self.short, self.default)
++        if "SOURCE_DATE_EPOCH" in os.environ:
++            help_txt = self.short
+         help_txt = help_txt.replace("%", "%%")
+ 
+         kwargs = {

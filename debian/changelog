@@ -1,3 +1,106 @@
+gunicorn (26.2.2-2) unstable; urgency=low
+
+  * Move Suggests packages from gunicorn to python3-gunicorn:
+    - python3-setproctitle moved to Recommends.
+    - python3-gevent added to Suggests.
+  * Add a patch to remove pacakging import from gevent worker. The version
+    check is not necessary as python3-gevent is sufficiently up-to-date since
+    trixie.
+  * Add missing doc-base registration for python-gunicorn-doc.
+
+ -- Michael Fladischer <fladi@debian.org>  Sat, 03 Oct 2026 23:10:52 +0000
+
+gunicorn (26.2.2-1) unstable; urgency=low
+
+  * New upstream version 26.2.2
+  * Refresh patches.
+  * Set debhelper compatibility to 14.
+  * Set X-Style: black.
+  * Add python3-gunicorn-h1c (>= 0.6.9~) to Build-Depends, used by tests.
+  * Add patch to disable usage of remote resources to prevent privacy
+    breaches.
+  * Skip tests which are flaky on slower architectures (e.g. riscv64).
+  * Simplify d/rules by using execute_after_ target instead of override.
+  * Clean up unnecessary files in examples and documentation.
+  * Add python3-gunicorn-h1c to Recommends on python3-gunicorn for optionally
+    faster HTTP parsing.
+
+ -- Michael Fladischer <fladi@debian.org>  Fri, 02 Oct 2026 18:52:03 +0000
+
+gunicorn (25.3.0-4) unstable; urgency=medium
+
+  * Team Upload
+  * Annotate build-deps as !nocheck or !nodoc
+
+ -- Alexandre Detiste <tchet@debian.org>  Sat, 27 Jun 2026 23:43:19 +0200
+
+gunicorn (25.3.0-3) unstable; urgency=medium
+
+  * Team Upload
+  * Mark python3-pytest* build-deps as <!nocheck>
+  * Set upstream metadata fields: Documentation, Security-Contact.
+
+ -- Alexandre Detiste <tchet@debian.org>  Mon, 15 Jun 2026 10:59:32 +0200
+
+gunicorn (25.3.0-2) unstable; urgency=medium
+
+  * Team Upload
+  * Use dh-cruft to register & purge /var/log/gunicorn/
+  * Add debian/salsa-ci.yml
+
+  [ Chris Lamb ]
+  * Make the build reproducible (Closes: #1134552)
+
+ -- Alexandre Detiste <tchet@debian.org>  Thu, 07 May 2026 15:24:09 +0200
+
+gunicorn (25.3.0-1) unstable; urgency=low
+
+  * New upstream version 25.3.0
+  * Drop field Priority: optional.
+  * Bump Standards-Version to 4.7.4.
+  * Add patch to remove remote badges to prevent privacy issues.
+  * Ignore control socket tests during build, as they require loopback
+    network.
+  * Add python3-markdown-grid-tables to Build-Depends, required by
+    documentation.
+
+ -- Michael Fladischer <fladi@debian.org>  Sun, 19 Apr 2026 12:19:59 +0000
+
+gunicorn (25.1.0-1) unstable; urgency=low
+
+  * New upstream version 25.1.0
+  * Use uscan version 5.
+  * Generate manpage for gunicornc tool.
+
+ -- Michael Fladischer <fladi@debian.org>  Sun, 15 Feb 2026 09:13:46 +0000
+
+gunicorn (25.0.3-2) unstable; urgency=low
+
+  * Enable tests during build (Closes: #1118583).
+  * Build documentation using mkdocs and ship in separate binary package.
+  * Simplify d/rules by using execute_after_ target instead of override.
+  * Use \$(CURDIR) in d/rules.
+  * Run wrap-and-sort -bast to reduce diff size of future changes.
+  * Add myself to d/copyright and as uploader.
+  * Update licenses and dates in d/copyright.
+  * Build manpage using help2man to keep them up-to-date with upstream.
+
+ -- Michael Fladischer <fladi@debian.org>  Tue, 10 Feb 2026 12:27:31 +0000
+
+gunicorn (25.0.3-1) unstable; urgency=low
+
+  * Team upload.
+  * New upstream version 25.0.3
+  * Refresh patches.
+  * Bump Standards-Version to 4.7.3.
+  * Drop Rules-Requires-Root.
+  * Stop skipping geventlet tests.
+  * Use dh-sequence-python3.
+  * Add python3-h2 and python3-pytest-asyncio as extra dependencies for
+    autopkgtests.
+
+ -- Michael Fladischer <fladi@debian.org>  Sun, 08 Feb 2026 08:21:14 +0000
+
 gunicorn (23.0.0-1) unstable; urgency=medium
 
   * Team upload.

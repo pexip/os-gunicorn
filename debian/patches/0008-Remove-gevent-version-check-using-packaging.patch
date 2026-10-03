@@ -1,0 +1,23 @@
+From: Michael Fladischer <fladi@debian.org>
+Date: Sat, 3 Oct 2026 21:48:33 +0000
+Subject: Remove gevent version check using packaging.
+
+---
+ gunicorn/workers/ggevent.py | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/gunicorn/workers/ggevent.py b/gunicorn/workers/ggevent.py
+index 2e62387..9f693a7 100644
+--- a/gunicorn/workers/ggevent.py
++++ b/gunicorn/workers/ggevent.py
+@@ -12,10 +12,6 @@ try:
+     import gevent
+ except ImportError:
+     raise RuntimeError("gevent worker requires gevent 24.10.1 or higher")
+-else:
+-    from packaging.version import parse as parse_version
+-    if parse_version(gevent.__version__) < parse_version('24.10.1'):
+-        raise RuntimeError("gevent worker requires gevent 24.10.1 or higher")
+ 
+ from gevent.pool import Pool
+ from gevent.server import StreamServer
