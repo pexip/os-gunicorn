@@ -4,5 +4,6 @@
 0004-Set-supplementary-groups-when-changing-uid.patch
 # Upstream patches
 upstream-0001-gthread-improvements.patch
+upstream-0002-fix-gthread-blocking.patch
 # Pexip patches
 pexip-0001-access-log-add-P-ID-without.patch

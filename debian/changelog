@@ -1,3 +1,9 @@
+gunicorn (23.0.0-1+pexip25u4) pexip-trixie; urgency=medium
+
+  * d/p: add fix BlockingIOError on re-used connections (see #3448)
+
+ -- Huw Jones <huw@pexip.com>  Fri, 16 Oct 2026 11:44:54 +0100
+
 gunicorn (23.0.0-1+pexip25u3) pexip-trixie; urgency=medium
 
   * d/p: add fix for gthread 502s when worker restarts
