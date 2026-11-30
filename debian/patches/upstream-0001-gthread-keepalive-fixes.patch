@@ -1,0 +1,493 @@
+From 94d1c2efb3e48df306f1c503bcdf17d30acf9be6 Mon Sep 17 00:00:00 2001
+From: sergioperezcheco <checo520@outlook.com>
+Date: Fri, 16 Oct 2026 17:38:55 +0800
+Subject: [PATCH 1/5] fix(gthread): dispatch requests buffered during body
+ drain
+
+Fixes #3770
+
+Assisted-by: OpenAI GPT-6.1
+Signed-off-by: sergioperezcheco <checo520@outlook.com>
+---
+ THANKS                      |  1 +
+ gunicorn/workers/gthread.py |  5 ++++
+ tests/test_gthread.py       | 47 +++++++++++++++++++++++++++++++++++++
+ 3 files changed, 53 insertions(+)
+
+diff --git a/THANKS b/THANKS
+index bca0f7eee7..237c5f040e 100644
+--- a/THANKS
++++ b/THANKS
+@@ -169,6 +169,7 @@ Ryuichi Watanabe <ryucrosskey@gmail.com>
+ Saeed Gharedaghi <saeed.ghx68@gmail.com>
+ Samuel Matos <samypr100@users.noreply.github.com>
+ Sergey Rublev <narma.nsk@gmail.com>
++sergioperezcheco <checo520@outlook.com>
+ Shane Reustle <me@shanereustle.com>
+ shouse-cars <shouse@cars.com>
+ sib <andrew.sibley@gmail.com>
+diff --git a/gunicorn/workers/gthread.py b/gunicorn/workers/gthread.py
+index 6ed6e6a610..0f96b21cb7 100644
+--- a/gunicorn/workers/gthread.py
++++ b/gunicorn/workers/gthread.py
+@@ -463,6 +463,11 @@ def finish_request(self, conn, fs):
+                 self.poller.register(conn.sock, selectors.EVENT_READ,
+                                      partial(self.on_pending_socket_readable, conn))
+             elif result and self.alive:
++                if conn.parser.unreader.buf.getvalue():
++                    # A body drain can read ahead into the next request. Those
++                    # bytes no longer make the socket readable to the poller.
++                    self.enqueue_req(conn)
++                    return
+                 # Keepalive - put connection back in the poller
+                 conn.sock.setblocking(False)
+                 conn.set_timeout()
+diff --git a/tests/test_gthread.py b/tests/test_gthread.py
+index fbaf381096..c6862a4304 100644
+--- a/tests/test_gthread.py
++++ b/tests/test_gthread.py
+@@ -454,6 +454,7 @@ def test_finish_request_keepalive(self):
+ 
+         conn = mock.Mock()
+         conn.sock = mock.Mock()
++        conn.parser.unreader.buf.getvalue.return_value = b''
+         fs = mock.Mock()
+         fs.cancelled.return_value = False
+         fs.result.return_value = True  # keepalive=True
+@@ -465,6 +466,52 @@ def test_finish_request_keepalive(self):
+         conn.set_timeout.assert_called_once()
+         worker.poller.register.assert_called_once()
+ 
++    @pytest.mark.parametrize('body', [b'', b'payload'])
++    def test_finish_request_buffered_request(self, body):
++        """Read-ahead after a body drain must not wait for socket readiness."""
++        from gunicorn.http.parser import RequestParser
++
++        worker = self.create_worker()
++        worker.nr_conns = 1
++        worker.enqueue_req = mock.Mock()
++        request = b'GET /next HTTP/1.1\r\nHost: localhost\r\n\r\n'
++        headers = (b'POST /first HTTP/1.1\r\nHost: localhost\r\n'
++                   b'Content-Length: %d\r\n\r\n' % len(body))
++        source = [headers, body + request] if body else [headers + request]
++        parser = RequestParser(worker.cfg, source, ('127.0.0.1', 1234))
++        assert next(parser).path == '/first'
++        conn = mock.Mock()
++        conn.parser = parser
++        assert worker._keepalive_after(conn, True)
++        fs = mock.Mock()
++        fs.cancelled.return_value = False
++        fs.result.return_value = True
++
++        worker.finish_request(conn, fs)
++
++        worker.enqueue_req.assert_called_once_with(conn)
++        worker.poller.register.assert_not_called()
++        assert not worker.keepalived_conns
++        assert worker.nr_conns == 1
++        assert next(parser).path == '/next'
++
++    def test_finish_request_buffered_shutdown(self):
++        worker = self.create_worker()
++        worker.alive = False
++        worker.nr_conns = 1
++        worker.enqueue_req = mock.Mock()
++        conn = mock.Mock()
++        fs = mock.Mock()
++        fs.cancelled.return_value = False
++        fs.result.return_value = True
++
++        worker.finish_request(conn, fs)
++
++        worker.enqueue_req.assert_not_called()
++        worker.poller.register.assert_not_called()
++        conn.close.assert_called_once_with(graceful=True)
++        assert worker.nr_conns == 0
++
+     def test_finish_request_close(self):
+         """Test handling of non-keepalive response."""
+         worker = self.create_worker()
+
+From bdc0a0197b0ea9357df2d1685c1d175104654cc0 Mon Sep 17 00:00:00 2001
+From: Huw Jones <huw@pexip.com>
+Date: Mon, 19 Oct 2026 17:58:56 +0100
+Subject: [PATCH 2/5] gthread: ensure notify called whilst shutting down
+
+Otherwise with certain configs, you'll get a worker timeout which will show as:
+```
+[2026-10-19 15:02:47 +0000] [177819] [INFO] Booting worker with pid: 177819
+[2026-10-19 15:02:51 +0000] [177819] [INFO] Autorestarting worker after current request.
+[2026-10-19 15:03:21 +0000] [177819] [INFO] Worker exiting (pid: 177819)
+[2026-10-19 15:03:21 +0000] [135321] [CRITICAL] WORKER TIMEOUT (pid:177819)
+```
+---
+ gunicorn/workers/gthread.py | 6 +++---
+ tests/test_gthread.py       | 2 ++
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/gunicorn/workers/gthread.py b/gunicorn/workers/gthread.py
+index 0f96b21cb7..850cd82810 100644
+--- a/gunicorn/workers/gthread.py
++++ b/gunicorn/workers/gthread.py
+@@ -433,10 +433,10 @@ def run(self):
+         # Wait for in-flight connections within grace period
+         graceful_timeout = time.monotonic() + self.cfg.graceful_timeout
+         while self.nr_conns > 0:
+-            time_remaining = max(graceful_timeout - time.monotonic(), 0)
+-            if time_remaining == 0:
++            if time.monotonic() > graceful_timeout:
+                 break
+-            self.wait_for_and_dispatch_events(timeout=time_remaining)
++            self.notify()
++            self.wait_for_and_dispatch_events(timeout=1.0)
+             self.murder_keepalived()
+             self.murder_pending()
+ 
+diff --git a/tests/test_gthread.py b/tests/test_gthread.py
+index c6862a4304..21c692ad88 100644
+--- a/tests/test_gthread.py
++++ b/tests/test_gthread.py
+@@ -1053,6 +1053,7 @@ def test_graceful_shutdown_drains_connections(self):
+         worker.sockets = []
+         worker.nr_conns = 1  # One active connection
+         worker.alive = True
++        worker.notify = mock.Mock()
+ 
+         # Track iterations
+         iterations = [0]
+@@ -1078,6 +1079,7 @@ def mock_select(timeout):
+         # Should have waited for connections
+         assert iterations[0] >= 2
+         worker.method_queue.close()
++        assert worker.notify.call_count == 3  # 1x main loop, 2x drain loop
+ 
+     def test_sigterm_does_not_interrupt_active_request(self):
+         """Test that SIGTERM doesn't immediately interrupt active requests."""
+
+From 3a12f177ae8880098e397ed5686c25356a61a3a5 Mon Sep 17 00:00:00 2001
+From: Huw Jones <huw@pexip.com>
+Date: Mon, 19 Oct 2026 18:02:38 +0100
+Subject: [PATCH 3/5] gthread/ThreadWorker/murder_keepalived: add force option
+
+---
+ gunicorn/workers/gthread.py |  6 +++---
+ tests/test_gthread.py       | 31 +++++++++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+), 3 deletions(-)
+
+diff --git a/gunicorn/workers/gthread.py b/gunicorn/workers/gthread.py
+index 850cd82810..f3516d6d68 100644
+--- a/gunicorn/workers/gthread.py
++++ b/gunicorn/workers/gthread.py
+@@ -345,13 +345,13 @@ def on_pending_socket_readable(self, conn, client):
+         # Submit to thread pool for processing
+         self.enqueue_req(conn)
+ 
+-    def murder_keepalived(self):
+-        """Close expired keepalive connections."""
++    def murder_keepalived(self, force=False):
++        """Close expired keepalive connections (or all if forced)."""
+         now = time.monotonic()
+         while self.keepalived_conns:
+             conn = self.keepalived_conns[0]
+             delta = conn.timeout - now
+-            if delta > 0:
++            if delta > 0 and not force:
+                 break
+ 
+             # Connection has timed out
+diff --git a/tests/test_gthread.py b/tests/test_gthread.py
+index 21c692ad88..1d74fb63d2 100644
+--- a/tests/test_gthread.py
++++ b/tests/test_gthread.py
+@@ -749,6 +749,37 @@ def test_murder_only_expired(self):
+ 
+         worker.poller.close()
+ 
++    def test_murder_keepalived_force(self):
++        """Test that all idle connections are closed if forced."""
++        worker = self.create_worker()
++        worker.poller = selectors.DefaultSelector()
++
++        cfg = Config()
++
++        # Add one expired and one valid connection
++        expired_sock = FakeSocket()
++        expired_conn = gthread.TConn(cfg, expired_sock, ('127.0.0.1', 12345), ('127.0.0.1', 8000))
++        expired_conn.timeout = time.monotonic() - 10  # Expired
++
++        valid_sock = FakeSocket()
++        valid_conn = gthread.TConn(cfg, valid_sock, ('127.0.0.1', 12346), ('127.0.0.1', 8000))
++        valid_conn.timeout = time.monotonic() + 100  # Still valid
++
++        worker.keepalived_conns.append(expired_conn)
++        worker.keepalived_conns.append(valid_conn)
++        worker.nr_conns = 2
++
++        with mock.patch.object(worker.poller, 'unregister'):
++            worker.murder_keepalived(force=True)
++
++        # Expired and valid should be closed
++        assert expired_sock.closed is True
++        assert valid_sock.closed is True
++        assert len(worker.keepalived_conns) == 0
++        assert worker.nr_conns == 0
++
++        worker.poller.close()
++
+ 
+ class TestErrorHandling:
+     """Tests for error handling in various scenarios."""
+
+From 814a3c2aa8d6ee2c1ba8154f7fe25eaf2c29d02a Mon Sep 17 00:00:00 2001
+From: Huw Jones <huw@pexip.com>
+Date: Mon, 19 Oct 2026 18:15:17 +0100
+Subject: [PATCH 4/5] gthread/ThreadWorker/graceful shutdown: don't wait for
+ idle keepalive conns
+
+If you are running behind a loadbalancer and have enabled long keepalives
+(e.g.: 60s), with the default graceful restart timeout of 30s, a worker
+with only keepalive conns will wait the full timeout before restarting.
+Given that a previously used idle connection would have been prematurely
+terminated when the worker was SIGABRTed, there's no change in behaviour
+to downstream clients... we just avoid shooting ourselves.
+---
+ gunicorn/workers/gthread.py |  3 ++-
+ tests/test_gthread.py       | 48 ++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 49 insertions(+), 2 deletions(-)
+
+diff --git a/gunicorn/workers/gthread.py b/gunicorn/workers/gthread.py
+index f3516d6d68..8e668d2693 100644
+--- a/gunicorn/workers/gthread.py
++++ b/gunicorn/workers/gthread.py
+@@ -432,7 +432,7 @@ def run(self):
+ 
+         # Wait for in-flight connections within grace period
+         graceful_timeout = time.monotonic() + self.cfg.graceful_timeout
+-        while self.nr_conns > 0:
++        while self.nr_conns - len(self.keepalived_conns) > 0:
+             if time.monotonic() > graceful_timeout:
+                 break
+             self.notify()
+@@ -441,6 +441,7 @@ def run(self):
+             self.murder_pending()
+ 
+         # Cleanup
++        self.murder_keepalived(force=True)
+         self.tpool.shutdown(wait=False)
+         self.poller.close()
+         self.method_queue.close()
+diff --git a/tests/test_gthread.py b/tests/test_gthread.py
+index 1d74fb63d2..5e313b3a4e 100644
+--- a/tests/test_gthread.py
++++ b/tests/test_gthread.py
+@@ -993,13 +993,15 @@ def mock_select(timeout):
+ class TestSignalHandling:
+     """Tests for signal handling in gthread worker."""
+ 
+-    def create_worker(self):
++    def create_worker(self, keepalive=None):
+         """Create a worker for testing."""
+         cfg = Config()
+         cfg.set('workers', 1)
+         cfg.set('threads', 4)
+         cfg.set('worker_connections', 1000)
+         cfg.set('graceful_timeout', 5)
++        if keepalive is not None:
++            cfg.set('keepalive', keepalive)
+ 
+         worker = gthread.ThreadWorker(
+             age=1,
+@@ -1112,6 +1114,50 @@ def mock_select(timeout):
+         worker.method_queue.close()
+         assert worker.notify.call_count == 3  # 1x main loop, 2x drain loop
+ 
++    def test_graceful_shutdown_ignore_idle_keepalived(self):
++        """Test that graceful shutdown ignores idle keepalived conns."""
++        worker = self.create_worker(keepalive=30)
++        worker.method_queue.init()
++        worker.poller = mock.Mock()
++        worker.tpool = mock.Mock()
++        worker.sockets = []
++        worker.alive = True
++
++        iterations = [0]
++
++        def mock_select(timeout):
++            iterations[0] += 1
++            if iterations[0] == 1:
++                # First iteration: trigger shutdown
++                worker.alive = False
++            elif iterations[0] == 2:
++                # Second iteration: during grace period
++                pass
++            elif iterations[0] == 3:
++                # Third iteration: in-flight request completes
++                worker.nr_conns -= 1
++            return []
++
++        worker.poller.select.side_effect = mock_select
++        worker.is_parent_alive = mock.Mock(return_value=True)
++
++        # Create a keepalived socket
++        sock = FakeSocket()
++        conn = gthread.TConn(worker.cfg, sock, ('127.0.0.1', 12345), ('127.0.0.1', 8000))
++        conn.timeout = time.monotonic() + 60
++        worker.keepalived_conns.append(conn)
++        worker.nr_conns = 2  # 1 active + 1 idle keepalived
++
++        worker.run()
++
++        # Should have waited for in-flight connection, but not idle
++        assert iterations[0] == 3
++        assert sock.closed is True
++        assert len(worker.keepalived_conns) == 0
++        assert worker.nr_conns == 0
++
++        worker.method_queue.close()
++
+     def test_sigterm_does_not_interrupt_active_request(self):
+         """Test that SIGTERM doesn't immediately interrupt active requests."""
+         import signal
+
+From 538247daf1232af78b51879c265042a74ce818d7 Mon Sep 17 00:00:00 2001
+From: Benoit Chesneau <bchesneau@gmail.com>
+Date: Sat, 7 Nov 2026 23:02:35 +0100
+Subject: [PATCH 5/5] Close the connection when reading a request body fails
+
+An error while reading a request body, such as a repeated singleton field
+in chunked trailers, could lose bytes already read ahead from the socket
+while the connection stayed alive, so the next read started in the wrong
+place. The trailer reader now hands those bytes back before checking the
+trailers, a body that raised is marked failed, and finish_body() refuses
+keepalive for it. The parser stops instead of reading the next request
+when the previous body could not be finished. Add the changelog lines for
+the gthread fixes.
+---
+ docs/content/2026-news.md |  8 ++++++++
+ docs/content/news.md      |  8 ++++++++
+ gunicorn/http/body.py     | 18 +++++++++++++++---
+ gunicorn/http/parser.py   | 14 +++++++++++---
+ tests/test_http.py        | 23 +++++++++++++++++++++++
+ 5 files changed, 65 insertions(+), 6 deletions(-)
+
+diff --git a/gunicorn/http/body.py b/gunicorn/http/body.py
+index aca64d0adc..fc46a56957 100644
+--- a/gunicorn/http/body.py
++++ b/gunicorn/http/body.py
+@@ -75,8 +75,10 @@ def parse_trailers(self, unreader, data):
+         if done:
+             unreader.unread(bytes(buf[2:]))
+             return b""
+-        self.req.trailers = self.req.parse_headers(bytes(buf[:idx]), from_trailer=True)
++        # Hand back what follows the trailers before checking them, so a bad
++        # trailer does not also lose bytes read ahead from the socket.
+         unreader.unread(bytes(buf[idx + 4:]))
++        self.req.trailers = self.req.parse_headers(bytes(buf[:idx]), from_trailer=True)
+ 
+     def parse_chunked(self, unreader):
+         (size, rest) = self.parse_chunk_size(unreader)
+@@ -220,6 +222,16 @@ class Body:
+     def __init__(self, reader):
+         self.reader = reader
+         self.buf = io.BytesIO()
++        # Set when reading the body raised: where the next request starts on
++        # the connection is then unknown, so it must not be reused.
++        self.failed = False
++
++    def _read_reader(self, size):
++        try:
++            return self.reader.read(size)
++        except Exception:
++            self.failed = True
++            raise
+ 
+     def __iter__(self):
+         return self
+@@ -254,7 +266,7 @@ def read(self, size=None):
+             return ret
+ 
+         while size > self.buf.tell():
+-            data = self.reader.read(1024)
++            data = self._read_reader(1024)
+             if not data:
+                 break
+             self.buf.write(data)
+@@ -284,7 +296,7 @@ def readline(self, size=None):
+ 
+             ret.append(data)
+             size -= len(data)
+-            data = self.reader.read(min(1024, size))
++            data = self._read_reader(min(1024, size))
+             if not data:
+                 break
+ 
+diff --git a/gunicorn/http/parser.py b/gunicorn/http/parser.py
+index a11ea91c5d..83bb5044c7 100644
+--- a/gunicorn/http/parser.py
++++ b/gunicorn/http/parser.py
+@@ -35,7 +35,7 @@ def __init__(self, cfg, source, source_addr):
+     def __iter__(self):
+         return self
+ 
+-    def finish_body(self, deadline=None, max_bytes=None):
++    def finish_body(self, deadline=None, max_bytes=None):  # pylint: disable=too-many-return-statements
+         """Discard any unread body of the current message.
+ 
+         Called before returning a keepalive connection to the poller so the
+@@ -58,6 +58,12 @@ def finish_body(self, deadline=None, max_bytes=None):
+         if not self.mesg:
+             return True
+ 
++        # Reading the body raised (a malformed chunk or trailer, for example):
++        # where the next request starts is unknown, so the connection closes.
++        body = getattr(self.mesg, "body", None)
++        if getattr(body, "failed", False) is True:
++            return False
++
+         if max_bytes is None and deadline is not None:
+             max_bytes = _DRAIN_MAX_BYTES
+ 
+@@ -103,8 +109,10 @@ def __next__(self):
+         if self.mesg and self.mesg.should_close():
+             raise StopIteration()
+ 
+-        # Discard any unread body of the previous message
+-        self.finish_body()
++        # Discard any unread body of the previous message. If that cannot be
++        # done, the next request's start is unknown: stop.
++        if not self.finish_body():
++            raise StopIteration()
+ 
+         # Parse the next request
+         self.req_count += 1
+diff --git a/tests/test_http.py b/tests/test_http.py
+index b254675598..f3bd4b860f 100644
+--- a/tests/test_http.py
++++ b/tests/test_http.py
+@@ -524,3 +524,26 @@ def test_chunked_message_split_across_reads():
+     assert req.parse_headers.call_args[0][0] == b"X-Sum: 1"
+     # Whatever followed the message is left for the next request
+     assert b"".join(iter(unreader.read, b"")) == b"leftover"
++
++
++def test_body_read_error_stops_the_connection():
++    """A body that fails to read (here a repeated singleton field in the
++    trailers) leaves the start of the next request unknown: the parser must
++    not keep the connection alive or serve what follows."""
++    from gunicorn.config import Config
++    from gunicorn.http.parser import RequestParser
++
++    cfg = Config()
++    cfg.set('http_parser', 'python')
++    data = (b"POST /a HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n"
++            b"5\r\nhello\r\n0\r\n"
++            b"Content-Type: a\r\nContent-Type: b\r\n\r\n"
++            b"GET /admin HTTP/1.1\r\nHost: x\r\n\r\n")
++    parser = RequestParser(cfg, [data], None)
++    req = next(parser)
++    with pytest.raises(InvalidHeader):
++        req.body.read()
++
++    assert parser.finish_body() is False
++    with pytest.raises(StopIteration):
++        next(parser)

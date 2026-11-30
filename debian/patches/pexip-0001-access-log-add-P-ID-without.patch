@@ -13,21 +13,17 @@ Index: gunicorn/gunicorn/config.py
 ===================================================================
 --- gunicorn.orig/gunicorn/config.py
 +++ gunicorn/gunicorn/config.py
-@@ -1418,7 +1418,8 @@ class AccessLogFormat(Setting):
-         M            request time in milliseconds
-         D            request time in microseconds
-         L            request time in decimal seconds
--        p            process ID
-+        P            process ID
-+        p            <process ID>
-         {header}i    request header
-         {header}o    response header
-         {variable}e  environment variable
-Index: gunicorn/gunicorn/glogging.py
-===================================================================
+@@ -1542,6 +1542,7 @@ class AccessLogFormat(Setting):
+         | D           | request duration in microseconds                                            |
+         | L           | request duration in decimal seconds                                         |
+         | p           | process ID                                                                  |
++        | P           | process ID                                                                  |
+         | {header}i   | request header                                                              |
+         | {header}o   | response header                                                             |
+         | {variable}e | environment variable                                                        |
 --- gunicorn.orig/gunicorn/glogging.py
 +++ gunicorn/gunicorn/glogging.py
-@@ -314,6 +314,7 @@ class Logger:
+@@ -324,6 +324,7 @@ class Logger:
              'D': (request_time.seconds * 1000000) + request_time.microseconds,
              'M': (request_time.seconds * 1000) + int(request_time.microseconds / 1000),
              'L': "%d.%06d" % (request_time.seconds, request_time.microseconds),
