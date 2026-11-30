@@ -54,7 +54,7 @@ index 6ed6e6a..31c1bb8 100644
  
      def fileno(self):
          """Return the readable file descriptor for selector registration."""
-@@ -214,12 +219,16 @@ class PollableMethodQueue:
+@@ -214,12 +219,15 @@ class PollableMethodQueue:
          drain the queue when it reads other wake-up bytes.
          """
          self._queue.put(partial(callback, *args))
@@ -70,7 +70,6 @@ index 6ed6e6a..31c1bb8 100644
 +            try:
 +                os.write(self._write_fd, b'\x00')
 +            except OSError:
-+                print("ERR")
 +                # Pipe buffer full (EAGAIN/EWOULDBLOCK) - safe to ignore
 +                # The main thread will still process the queue
 +                pass
@@ -113,7 +112,7 @@ index fbaf381..0658fde 100644
 +            actual = os.read(read_fd, 1)
 +            assert actual == marker, "Expected marker, got other data"
 +        finally:
-+            for fd in {read_fd, write_fd, old_fd}:
++            for fd in (read_fd, write_fd, old_fd):
 +                os.close(fd)
 +
  
