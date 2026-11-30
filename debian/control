@@ -21,7 +21,7 @@ Vcs-Browser: https://salsa.debian.org/python-team/packages/gunicorn
 Homepage: https://gunicorn.org/
 Rules-Requires-Root: no
 Testsuite: autopkgtest-pkg-pybuild
-XS-Pexip-Upstream: http://deb.debian.org/debian/ trixie
+XS-Pexip-Upstream: http://deb.debian.org/debian/ forky
 
 Package: gunicorn
 Architecture: all
