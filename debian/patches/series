@@ -12,3 +12,4 @@ upstream-0001-gthread-keepalive-fixes.patch
 
 # Pexip patches
 pexip-0001-access-log-add-P-ID-without.patch
+pexip-0002-gthread-no-write-to-closed-fd.patch
