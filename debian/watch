@@ -1,2 +1,5 @@
-version=4
-https://github.com/benoitc/gunicorn/tags .*/(.*)\.tar\.gz
+Version: 5
+
+Template: GitHub
+Owner: benoitc
+Project: gunicorn

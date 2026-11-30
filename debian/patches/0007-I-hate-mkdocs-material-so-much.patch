@@ -1,0 +1,39 @@
+From: Michael Fladischer <fladi@debian.org>
+Date: Fri, 2 Oct 2026 12:11:41 +0000
+Subject: I hate mkdocs-material so much.
+
+---
+ mkdocs.yml | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/mkdocs.yml b/mkdocs.yml
+index 97c90fc..e028b86 100644
+--- a/mkdocs.yml
++++ b/mkdocs.yml
+@@ -1,5 +1,4 @@
+ site_name: Gunicorn
+-site_url: https://gunicorn.org
+ repo_url: https://github.com/benoitc/gunicorn
+ repo_name: benoitc/gunicorn
+ docs_dir: docs/content
+@@ -71,9 +70,7 @@ theme:
+       toggle:
+         icon: material/brightness-4
+         name: Switch to light mode
+-  font:
+-    text: Inter
+-    code: JetBrains Mono
++  font: false
+   features:
+     - content.code.copy
+     - content.code.annotate
+@@ -99,6 +96,9 @@ plugins:
+   - gen-files:
+       scripts:
+         - scripts/build_settings_doc.py
++  - privacy:
++      assets: false
++      assets_fetch: false
+ 
+ markdown_extensions:
+   - admonition

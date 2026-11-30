@@ -1,6 +1,8 @@
-Tests: 0001-smoketest
+Tests:
+ 0001-smoketest,
 Depends:
  curl,
  procps,
  @,
-Restrictions: allow-stderr
+Restrictions:
+ allow-stderr,

@@ -1,0 +1,47 @@
+Document: python-gunicorn-doc
+Title: gunicorn Documentation
+Author: Benoît Chesneau <benoitc@gunicorn.org>
+Section: Programming/Python
+
+Format: HTML
+Index: /usr/share/doc/python-gunicorn-doc/html/index.html
+Files: /usr/share/doc/python-gunicorn-doc/html/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2010-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2011-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2012-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2013-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2014-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2015-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2016-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2017-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2018-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2019-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2020-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2021-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2023-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2024-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/2026-news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/404/*.html
+       /usr/share/doc/python-gunicorn-doc/html/asgi/*.html
+       /usr/share/doc/python-gunicorn-doc/html/community/*.html
+       /usr/share/doc/python-gunicorn-doc/html/configure/*.html
+       /usr/share/doc/python-gunicorn-doc/html/custom/*.html
+       /usr/share/doc/python-gunicorn-doc/html/deploy/*.html
+       /usr/share/doc/python-gunicorn-doc/html/design/*.html
+       /usr/share/doc/python-gunicorn-doc/html/dirty/*.html
+       /usr/share/doc/python-gunicorn-doc/html/faq/*.html
+       /usr/share/doc/python-gunicorn-doc/html/guides/docker/*.html
+       /usr/share/doc/python-gunicorn-doc/html/guides/gunicornc/*.html
+       /usr/share/doc/python-gunicorn-doc/html/guides/http2/*.html
+       /usr/share/doc/python-gunicorn-doc/html/install/*.html
+       /usr/share/doc/python-gunicorn-doc/html/instrumentation/*.html
+       /usr/share/doc/python-gunicorn-doc/html/news/*.html
+       /usr/share/doc/python-gunicorn-doc/html/quickstart/*.html
+       /usr/share/doc/python-gunicorn-doc/html/reference/settings/*.html
+       /usr/share/doc/python-gunicorn-doc/html/roadmap/*.html
+       /usr/share/doc/python-gunicorn-doc/html/run/*.html
+       /usr/share/doc/python-gunicorn-doc/html/search/search_*.json
+       /usr/share/doc/python-gunicorn-doc/html/signals/*.html
+       /usr/share/doc/python-gunicorn-doc/html/sponsor/*.html
+       /usr/share/doc/python-gunicorn-doc/html/uwsgi/*.html
+

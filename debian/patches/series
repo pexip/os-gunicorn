@@ -2,9 +2,13 @@
 0002-use-system-js-libs.patch
 0003-Don-t-call-chown-2-if-it-would-be-a-no-op.patch
 0004-Set-supplementary-groups-when-changing-uid.patch
+0005-Remove-remote-badges-to-prevent-privacy-issues.patch
+0006-Reproducible-manpage.patch
+0007-I-hate-mkdocs-material-so-much.patch
+0008-Remove-gevent-version-check-using-packaging.patch
+
 # Upstream patches
-upstream-0001-gthread-improvements.patch
-upstream-0002-fix-gthread-blocking.patch
+
 # Pexip patches
 pexip-0001-access-log-add-P-ID-without.patch
 pexip-0002-gthread-graceful-keepalive-termination.patch

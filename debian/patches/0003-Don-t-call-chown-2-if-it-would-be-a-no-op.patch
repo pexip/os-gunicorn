@@ -8,10 +8,10 @@ Signed-off-by: Chris Lamb <lamby@debian.org>
  1 file changed, 2 insertions(+)
 
 diff --git a/gunicorn/util.py b/gunicorn/util.py
-index 3c5d404..923e38f 100644
+index 2f1b1a3..2629872 100644
 --- a/gunicorn/util.py
 +++ b/gunicorn/util.py
-@@ -168,6 +168,8 @@ def set_owner_process(uid, gid, initgroups=False):
+@@ -184,6 +184,8 @@ def set_owner_process(uid, gid, initgroups=False):
  
  
  def chown(path, uid, gid):

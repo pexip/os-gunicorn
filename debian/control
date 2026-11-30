@@ -1,26 +1,41 @@
 Source: gunicorn
 Section: httpd
-Priority: optional
 Maintainer: Pexip AS <packaging@pexip.com>
 XSBC-Pexip-Original-Maintainer: Debian Python Team <team+python@tracker.debian.org>
 XSBC-Pexip-Original-Uploaders:
  Chris Lamb <lamby@debian.org>,
+ Michael Fladischer <fladi@debian.org>,
 Build-Depends:
  debhelper-compat (= 12),
- dh-python,
+ dh-sequence-cruft,
+ dh-sequence-mkdocs <!nodoc>,
+ dh-sequence-python3,
+ help2man,
+ mkdocs <!nodoc>,
+ mkdocs-gen-files <!nodoc>,
+ mkdocs-macros-plugin <!nodoc>,
+ mkdocs-material <!nodoc>,
  pybuild-plugin-pyproject,
  python3-all,
+ python3-eventlet <!nocheck>,
+ python3-gevent <!nocheck>,
+ python3-gunicorn-h1c (>= 0.6.9~) <!nocheck>,
+ python3-h2 <!nocheck>,
+ python3-markdown-grid-tables <!nodoc>,
  python3-packaging,
+ python3-pytest <!nocheck>,
+ python3-pytest-asyncio <!nocheck>,
+ python3-pytest-cov <!nocheck>,
  python3-setuptools,
  python3-pytest <!nocheck>,
  python3-pytest-cov <!nocheck>,
  python3-gevent <!nocheck>,
-Standards-Version: 4.6.1
+Standards-Version: 4.7.4
 Vcs-Git: https://salsa.debian.org/python-team/packages/gunicorn.git
 Vcs-Browser: https://salsa.debian.org/python-team/packages/gunicorn
 Homepage: https://gunicorn.org/
-Rules-Requires-Root: no
 Testsuite: autopkgtest-pkg-pybuild
+X-Style: black
 XS-Pexip-Upstream: http://deb.debian.org/debian/ forky
 
 Package: gunicorn
@@ -36,10 +51,6 @@ Conflicts:
  gunicorn3,
 Replaces:
  gunicorn3,
-Suggests:
- python3-pastedeploy,
- python3-setproctitle,
- python3-tornado,
 Description: Event-based HTTP/WSGI server
  Green Unicorn (gunicorn) is an HTTP/WSGI server designed to serve fast clients
  or sleepy applications. That is to say; behind a buffering front-end server
@@ -82,12 +93,44 @@ Description: Event-based HTTP/WSGI server (examples)
  .
  These are the examples.
 
+Package: python-gunicorn-doc
+Architecture: all
+Multi-Arch: foreign
+Section: doc
+Depends:
+ ${misc:Depends},
+ ${mkdocs:Depends},
+Description: Event-based HTTP/WSGI server (Documentation)
+ Green Unicorn (gunicorn) is an HTTP/WSGI server designed to serve fast clients
+ or sleepy applications. That is to say; behind a buffering front-end server
+ such as nginx or lighttpd.
+ .
+  * Optional support for Eventlet, Tornado and Gevent to provide asynchronous
+    long-polling ("Comet") connections.
+  * Process management: Gunicorn reaps and restarts workers that die.
+  * Easy integration with Django and Paster compatible applications (Pylons,
+    TurboGears 2, etc.
+  * Load balancing via pre-fork and a shared socket
+  * Graceful worker process restarts
+  * Upgrading without losing connections
+  * Decode chunked transfers on-the-fly, allowing upload progress notifications
+    or stream-based protocols over HTTP
+ .
+ This package contains the documentation.
+
 Package: python3-gunicorn
 Section: python
 Architecture: all
 Depends:
  ${misc:Depends},
  ${python3:Depends},
+Recommends:
+ python3-gunicorn-h1c (>=0.6.9~),
+ python3-setproctitle,
+Suggests:
+ python3-pastedeploy,
+ python3-tornado,
+ python3-gevent,
 Description: Event-based HTTP/WSGI server (Python 3 libraries)
  Green Unicorn (gunicorn) is an HTTP/WSGI server designed to serve fast clients
  or sleepy applications. That is to say; behind a buffering front-end server

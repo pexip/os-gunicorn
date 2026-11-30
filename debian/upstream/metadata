@@ -1,4 +1,6 @@
 Repository: https://github.com/benoitc/gunicorn.git
 Repository-Browse: https://github.com/benoitc/gunicorn
+Security-Contact: https://github.com/benoitc/gunicorn/tree/HEAD/SECURITY.md
 Bug-Database: https://github.com/benoitc/gunicorn/issues
 Bug-Submit: https://github.com/benoitc/gunicorn/issues/new
+Documentation: https://gunicorn.org

@@ -1,1 +1,2 @@
-debian/manpages/*.1
+gunicorn.1
+gunicornc.1

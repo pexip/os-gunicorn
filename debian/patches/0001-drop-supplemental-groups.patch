@@ -7,10 +7,10 @@ Subject: Also drop supplemental groups.
  1 file changed, 7 insertions(+)
 
 diff --git a/gunicorn/util.py b/gunicorn/util.py
-index ecd8174..3c5d404 100644
+index 6dec339..2f1b1a3 100644
 --- a/gunicorn/util.py
 +++ b/gunicorn/util.py
-@@ -156,6 +156,13 @@ def set_owner_process(uid, gid, initgroups=False):
+@@ -172,6 +172,13 @@ def set_owner_process(uid, gid, initgroups=False):
          elif gid != os.getgid():
              os.setgid(gid)
  
