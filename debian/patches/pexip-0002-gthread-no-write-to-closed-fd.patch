@@ -89,7 +89,7 @@ diff --git a/tests/test_gthread.py b/tests/test_gthread.py
 index fbaf381..0658fde 100644
 --- a/tests/test_gthread.py
 +++ b/tests/test_gthread.py
-@@ -229,6 +229,31 @@ class TestPollableMethodQueue:
+@@ -229,6 +229,28 @@ class TestPollableMethodQueue:
  
          q.close()
  
@@ -112,11 +112,8 @@ index fbaf381..0658fde 100644
 +            actual = os.read(read_fd, 1)
 +            assert actual == marker, "Expected marker, got other data"
 +        finally:
-+            for fd in (read_fd, write_fd, old_fd):
-+                try:
-+                    os.close(fd)
-+                except OSError:
-+                    pass:
++            for fd in (read_fd, old_fd):
++                os.close(fd)
 +
  
  class TestThreadWorker:
